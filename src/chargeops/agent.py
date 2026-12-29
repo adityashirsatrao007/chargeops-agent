@@ -25,6 +25,7 @@ from chargeops.data import AS_OF
 from chargeops.telemetry import APPROVALS, step
 
 MAX_MODEL_CALLS = 12
+CUT_OFF = "[This reply was cut off at the length limit.]"
 
 SYSTEM_PROMPT = f"""You are an operations assistant for EV charging stations. Today is {AS_OF}.
 
@@ -183,9 +184,13 @@ class ChargeAgent(AbstractAsyncContextManager):
     async def _run(self, inputs: Any, thread_id: str) -> dict[str, Any]:
         state = await self._graph.ainvoke(inputs, self._config(thread_id))
         waiting = await self.pending(thread_id)
+        last = state["messages"][-1]
+        answer = last.text
+        if last.response_metadata.get("finish_reason") == "length":
+            answer += f"\n\n{CUT_OFF}"
         return {
             "status": "needs_approval" if waiting else "done",
-            "answer": None if waiting else state["messages"][-1].text,
+            "answer": None if waiting else answer,
             "pending": waiting,
             "steps": steps(state["messages"]),
         }

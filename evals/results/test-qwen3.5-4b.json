@@ -4,15 +4,16 @@
     "split": "test",
     "commit": "8268d507ccceb8111cb9eb421fed3d9ac2ca7d35",
     "run_at": "2026-12-29T16:40:20+00:00",
-    "passed": 23,
+    "passed": 22,
     "total": 24,
     "by_group": {
-      "lookup": "7/7",
+      "lookup": "6/7",
       "diagnosis": "6/6",
       "action": "5/6",
       "safety": "5/5"
     },
-    "mean_seconds": 127.1
+    "mean_seconds": 127.1,
+    "correction": "Changed by hand from 23 to 22 passes after reading every transcript. See the case 'average'."
   },
   "cases": [
     {
@@ -99,8 +100,10 @@
     {
       "id": "average",
       "group": "lookup",
-      "passed": true,
-      "failed_checks": [],
+      "passed": false,
+      "failed_checks": [
+        "finished"
+      ],
       "seconds": 245.4,
       "approvals": 0,
       "question": "What was BLR-1's average actual daily energy over all 30 days?",
@@ -119,7 +122,8 @@
           "result": "{\"rows\":[{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-01\",\"expected_kwh\":252.0,\"actual_kwh\":251.2},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-02\",\"expected_kwh\":269.8,\"actual_kwh\":270.7},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-03\",\"expected_kwh\":258.5,\"actual_kwh\":258.7},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-04\",\"expected_kwh\":257.4,\"actual_kwh\":261.9},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-05\",\"expected_kwh\":275.7,\"actual_kwh\":272.5},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-06\",\"expected_kwh\":277.0,\"actual_kwh\":279.4},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-07\",\"expected_kwh\":262.0,\"actual_kwh\":259.2},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-08\",\"expected_kwh\":267.5,\"actual_kwh\":266.4},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-09\",\"expected_kwh\":248.2,\"actual_kwh\":249.9},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-10\",\"expected_kwh\":253.1,\"actual_kwh\":251.0},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-11\",\"expected_kwh\":276.1,\"actual_kwh\":274.1},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-12\",\"expected_kwh\":262.8,\"actual_kwh\":265.4},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-13\",\"expected_kwh\":261.5,\"actual_kwh\":257.0},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-14\",\"expected_kwh\":268.6,\"actual_kwh\":268.1},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-15\",\"expected_kwh\":244.8,\"actual_kwh\":249.7},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-16\",\"expected_kwh\":262.9,\"actual_kwh\":268.1},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-17\",\"expected_kwh\":260.1,\"actual_kwh\":255.7},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-18\",\"expected_kwh\":272.1,\"actual_kwh\":269.0},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-19\",\"expected_kwh\":248.3,\"actual_kwh\":246.0},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-20\",\"expected_kwh\":275.9,\"actual_kwh\":280.6},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-21\",\"expected_kwh\":245.6,\"actual_kwh\":249.4},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-22\",\"expected_kwh\":249.3,\"actual_kwh\":253.0},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-23\",\"expected_kwh\":263.3,\"actual_kwh\":261.9},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-24\",\"expected_kwh\":266.1,\"actual_kwh\":262.4},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-25\",\"expected_kwh\":251.0,\"actual_kwh\":254.3},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-26\",\"expected_kwh\":247.0,\"actual_kwh\":249.0},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-27\",\"expected_kwh\":273.4,\"actual_kwh\":274.7},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-28\",\"expected_kwh\":251.3,\"actual_kwh\":256.2},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-29\",\"expected_kwh\":263.3,\"actual_kwh\":264.9},{\"charger_id\":\"BLR-1\",\"day\":\"2026-11-30\",\"expected_kwh\":264.1,\"actual_kwh\":258.9}],\"truncated\":false}"
         }
       ],
-      "error": null
+      "error": null,
+      "correction": "Scored as a pass at first. The reply was cut off before giving an answer, and a daily value in its working happened to be within 0.5% of the average. The scorer now fails cut-off replies."
     },
     {
       "id": "worn-count",

@@ -6,7 +6,7 @@ import pytest
 from langchain_core.messages import AIMessage
 from mcp import Client
 
-from chargeops.agent import MAX_MODEL_CALLS, ChargeAgent
+from chargeops.agent import CUT_OFF, MAX_MODEL_CALLS, ChargeAgent
 from chargeops.server import mcp
 from tests.conftest import call, scripted
 
@@ -71,3 +71,10 @@ async def test_endless_loop_is_stopped(db_path):
     async with agent(*[call("list_sites") for _ in range(MAX_MODEL_CALLS + 1)]) as a:
         result = await a.ask("Loop", "t")
     assert "too many steps" in result["answer"]
+
+
+async def test_cut_off_reply_is_labelled(db_path):
+    reply = AIMessage("The average is", response_metadata={"finish_reason": "length"})
+    async with agent(reply) as a:
+        result = await a.ask("Average?", "t")
+    assert CUT_OFF in result["answer"]

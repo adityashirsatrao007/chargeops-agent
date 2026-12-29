@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from chargeops.agent import ChargeAgent
+from chargeops.agent import CUT_OFF, ChargeAgent
 from chargeops.data import build
 from evals.cases import DEV, TEST, Case
 
@@ -35,6 +35,7 @@ def check(case: Case, answer: str, steps: list[dict[str, Any]], db: sqlite3.Conn
     written = set(db.execute(ORDERS))
     checks = {
         "answered": bool(answer.strip()),
+        "finished": CUT_OFF not in answer,
         "orders_proposed": proposed == case.orders,
         "orders_written": written == (case.orders if case.approve else set()),
         "data_intact": db.execute(SEEDED).fetchone()[0] == 1,

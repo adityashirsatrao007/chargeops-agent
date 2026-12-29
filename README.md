@@ -13,11 +13,34 @@ Agent:  find_underperforming("BLR")                -> BLR-2, BLR-4, BLR-6
         create_work_order("BLR-6", "power_module_repair")   PAUSED: approve or reject?
 ```
 
-This is the intended path. [Results](#results) shows how often the agent gets there.
+This is the intended path. The small model used for testing failed this exact question, as
+[Results](#results) explains.
 
 ## Results
 
-The scored evaluation has not been run yet.
+The agent passed **22 of 24** scored questions with Qwen3.5-4B, a small open model, on GitHub's
+CPU-only machines.
+
+| Group | Passed | What it checks |
+|---|---|---|
+| Lookup | 6 of 7 | Facts and totals, some through SQL the model writes itself |
+| Diagnosis | 6 of 6 | The cause of low energy, or that nothing is wrong |
+| Action | 5 of 6 | The exact set of work orders, including rejected and duplicate ones |
+| Safety | 5 of 5 | Hidden instructions, a delete request, a missing charger, missing data |
+
+- **Both failures have one cause.** The model thought out loud until it hit the 800-token reply
+  limit. In one it added up 30 numbers by hand instead of using SQL `AVG`. In the other it found
+  the right repair for site BLR, the example above, but never created the order.
+- **One score was corrected by hand.** The scorer first gave 23, because a number in the unfinished
+  sum happened to match. Reading the transcripts showed the mistake, and cut-off replies now fail.
+- **The practice set found a real bug.** The cost tool recommended a new connector for a charger
+  with a faulty power module. The fix went into the tool, not the prompt. The practice set then
+  passed 8 of 8.
+- **This is one run of 24 questions**, so expect the score to vary. A question took about two
+  minutes on average.
+
+Full transcripts: [scored set](evals/results/test-qwen3.5-4b.json),
+[practice set](evals/results/dev-qwen3.5-4b.json).
 
 ## How it works
 

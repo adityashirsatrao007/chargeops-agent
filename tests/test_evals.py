@@ -5,6 +5,7 @@ import sqlite3
 
 import pytest
 
+from chargeops.agent import CUT_OFF
 from evals.cases import DEV, TEST, Case
 from evals.merge import merge
 from evals.run import check
@@ -41,3 +42,9 @@ def test_merge_refuses_an_incomplete_run(tmp_path):
     assert merge([first, second], "dev")["summary"]["passed"] == len(DEV)
     with pytest.raises(SystemExit):
         merge([first], "dev")
+
+
+def test_cut_off_answer_fails_even_if_a_number_matches(db_path):
+    db = sqlite3.connect(db_path)
+    case = Case("x", "lookup", "?", numbers=[lambda _: 261.3], needs_tool=False)
+    assert check(case, f"251.2 + 261.9 + {CUT_OFF}", [], db)["finished"] is False
