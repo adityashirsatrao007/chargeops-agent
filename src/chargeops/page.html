@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChargeOps Agent</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.4rem; margin: 0; }
+  .q { font-weight: 600; margin-top: 1.5rem; }
+  .a { white-space: pre-wrap; }
+  details { font-size: .85rem; margin: .4rem 0; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #8882; padding: .5rem; border-radius: 6px; }
+  .gate { border: 2px solid #c80; border-radius: 8px; padding: .75rem; margin: .5rem 0; }
+  form { display: flex; gap: .5rem; margin-top: 1.5rem; }
+  input { flex: 1; font: inherit; padding: .5rem; min-width: 0; }
+  button { font: inherit; padding: .5rem 1rem; cursor: pointer; }
+</style>
+<h1>ChargeOps Agent</h1>
+<p>Ask about four demo EV charging sites: PUN, BLR, HYD and JAI. Data is synthetic. Work orders need your approval.</p>
+<main id="log" aria-live="polite"></main>
+<form id="form">
+  <input id="box" aria-label="Question" maxlength="2000" required
+         value="Check site BLR and create whatever work orders are needed.">
+  <button id="send">Ask</button>
+</form>
+<script>
+const $ = id => document.getElementById(id);
+let thread = null, password = "";
+
+// Model output is added with textContent only, so it can never run as HTML.
+function add(tag, cls, text, parent = $("log")) {
+  const el = document.createElement(tag);
+  el.className = cls; el.textContent = text; parent.append(el);
+  return el;
+}
+async function post(path, body) {
+  const res = await fetch(path, { method: "POST", body: JSON.stringify(body),
+    headers: { "Content-Type": "application/json", "X-App-Password": password } });
+  if (res.status === 401) {
+    const typed = prompt("Password for this demo:");
+    if (typed) { password = typed; return post(path, body); }
+  }
+  const data = await res.json();
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Request failed");
+  return data;
+}
+async function send(path, body) {
+  $("send").disabled = true;
+  const wait = add("p", "", "Working…");
+  try { show(await post(path, body)); }
+  catch (e) { add("p", "", "Error: " + e.message); $("send").disabled = false; }
+  wait.remove();
+}
+function show(r) {
+  thread = r.thread_id;
+  if (r.steps.length) {
+    const d = add("details", "", "");
+    add("summary", "", `${r.steps.length} tool calls`, d);
+    for (const s of r.steps)
+      add("pre", "", `${s.tool}(${JSON.stringify(s.args)})\n${s.result ?? "waiting for approval"}`, d);
+  }
+  if (r.status === "done") { add("p", "a", r.answer); $("send").disabled = false; return; }
+  const gate = add("div", "gate", "The agent wants to:");
+  for (const p of r.pending) add("pre", "", `${p.tool} ${JSON.stringify(p.args, null, 1)}`, gate);
+  for (const [label, approved] of [["Approve", true], ["Reject", false]])
+    add("button", "", label, gate).onclick = () => {
+      gate.querySelectorAll("button").forEach(b => b.remove());
+      add("strong", "", approved ? "You approved this." : "You rejected this.", gate);
+      send("/approve", { thread_id: thread, approved });
+    };
+}
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const message = $("box").value; $("box").value = "";
+  add("p", "q", message);
+  send("/chat", { message, thread_id: thread });
+};
+</script>
+</html>
