@@ -17,7 +17,7 @@ This is the intended path. [Results](#results) shows how often the agent gets th
 
 ## Results
 
-The evaluation is running. Results will be added here.
+The scored evaluation has not been run yet.
 
 ## How it works
 
@@ -73,6 +73,10 @@ uv run pytest                               # needs no model or key
 uv run python -m evals.run --split dev      # needs the model
 ```
 
+On GitHub, [CI](.github/workflows/ci.yml) runs the tests on every push. The
+[evaluation](.github/workflows/eval.yml) is started by hand, runs the model on GitHub's own
+machines, and commits the result file, whatever the score.
+
 ## Deploy
 
 [`deploy/cloudrun.sh`](deploy/cloudrun.sh) deploys to Google Cloud Run with a separate service
@@ -85,6 +89,20 @@ PROJECT_ID=my-project ./deploy/cloudrun.sh
 
 It defaults to a hosted model on Groq. The project needs billing turned on. To remove the service:
 `gcloud run services delete chargeops-agent --region us-central1`.
+
+## Built with
+
+This project stands on open-source work: [LangGraph](https://github.com/langchain-ai/langgraph)
+and [LangChain](https://github.com/langchain-ai/langchain) (MIT), the
+[MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) (MIT),
+[FastAPI](https://github.com/fastapi/fastapi) (MIT),
+[Prometheus client](https://github.com/prometheus/client_python) (Apache-2.0 and BSD-2-Clause) and
+[llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT). The evaluated model is
+[Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) (Apache-2.0), in
+[Unsloth's 4-bit build](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF).
+
+What is specific to this repository: the tools, the approval gate, the synthetic data, the
+evaluation, the monitoring and the web page. The code was written with an AI coding assistant.
 
 ## Limits
 

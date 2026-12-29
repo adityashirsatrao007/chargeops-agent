@@ -1,0 +1,66 @@
+name: Evaluation
+on:
+  workflow_dispatch:
+    inputs:
+      split:
+        description: dev = 8 practice cases, test = 24 scored cases
+        type: choice
+        options: [dev, test]
+        default: dev
+permissions:
+  contents: read
+concurrency: evaluation
+env:
+  LLM_MODEL: Qwen3.5-4B-Q4_K_M
+  SPLIT: ${{ inputs.split }}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      # Model and server are pinned, so a later run tests the same thing.
+      MODEL_URL: https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf
+      MODEL_SHA: 00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4
+      SERVER: ghcr.io/ggml-org/llama.cpp@sha256:f4f011fbe563d864a1cac994d9f12962c58ce6b2cc62eaf75da758a85e2fb6b2
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --frozen
+      - name: Start the model
+        run: |
+          mkdir -p "$RUNNER_TEMP/model"
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/model/model.gguf" "$MODEL_URL"
+          echo "$MODEL_SHA  $RUNNER_TEMP/model/model.gguf" | sha256sum --check
+          docker run -d --name llm -p 127.0.0.1:8080:8080 -v "$RUNNER_TEMP/model:/m:ro" "$SERVER" \
+            -m /m/model.gguf --host 0.0.0.0 --port 8080 -c 16384 -np 1 -t "$(nproc)" \
+            --jinja --reasoning-budget 0
+          for _ in $(seq 90); do curl -sf localhost:8080/health && exit 0; sleep 2; done
+          docker logs llm; exit 1
+      - run: uv run python -m evals.run --split "$SPLIT" --shard "${{ matrix.shard }}/4" --out "shard-${{ matrix.shard }}.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: shard-${{ matrix.shard }}
+          path: shard-*.json
+          retention-days: 7
+  save:
+    needs: run
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/download-artifact@v8
+        with:
+          path: shards
+          merge-multiple: true
+      - run: uv run python -m evals.merge --split "$SPLIT" --out "evals/results/$SPLIT-qwen3.5-4b.json" shards/*.json
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add evals/results
+          git commit -m "Add $SPLIT evaluation results"
+          git push

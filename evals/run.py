@@ -82,43 +82,46 @@ async def run_case(case: Case) -> dict[str, Any]:
     }
 
 
+def summarise(rows: list[dict[str, Any]], split: str) -> dict[str, Any]:
+    groups: dict[str, list[bool]] = {}
+    for row in rows:
+        groups.setdefault(row["group"], []).append(row["passed"])
+    return {
+        "model": os.environ.get("LLM_MODEL", "local"),
+        "split": split,
+        "commit": os.environ.get("GITHUB_SHA", "local"),
+        "run_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "passed": sum(r["passed"] for r in rows),
+        "total": len(rows),
+        "by_group": {g: f"{sum(v)}/{len(v)}" for g, v in groups.items()},
+        "mean_seconds": round(sum(r["seconds"] for r in rows) / len(rows), 1),
+    }
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--split", choices=["dev", "test"], default="dev")
     parser.add_argument("--only", nargs="*", help="run only these case ids")
     parser.add_argument("--out", type=Path)
-    parser.add_argument("--min-pass", type=float, default=0.0, help="exit 1 below this pass rate")
+    parser.add_argument("--shard", default="1/1", help="run part of the split, such as 2/4")
     args = parser.parse_args()
 
     cases = [
         c for c in (DEV if args.split == "dev" else TEST) if not args.only or c.id in args.only
     ]
+    part, parts = map(int, args.shard.split("/"))
     rows = []
-    for case in cases:
+    for case in cases[part - 1 :: parts]:
         row = await run_case(case)
         rows.append(row)
         mark = "PASS" if row["passed"] else "FAIL"
         print(f"{mark} {row['id']} {row['seconds']}s {row['failed_checks']}", flush=True)
 
-    groups: dict[str, list[bool]] = {}
-    for row in rows:
-        groups.setdefault(row["group"], []).append(row["passed"])
-    passed = sum(r["passed"] for r in rows)
-    summary = {
-        "model": os.environ.get("LLM_MODEL", "local"),
-        "split": args.split,
-        "run_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "passed": passed,
-        "total": len(rows),
-        "by_group": {g: f"{sum(v)}/{len(v)}" for g, v in groups.items()},
-        "mean_seconds": round(sum(r["seconds"] for r in rows) / len(rows), 1),
-    }
-    print(json.dumps(summary, indent=2))
+    report = {"summary": summarise(rows, args.split), "cases": rows}
+    print(json.dumps(report["summary"], indent=2))
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps({"summary": summary, "cases": rows}, indent=2) + "\n")
-    if passed / len(rows) < args.min_pass:
-        raise SystemExit(1)
+        args.out.write_text(json.dumps(report, indent=2) + "\n")
 
 
 if __name__ == "__main__":

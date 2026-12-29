@@ -35,12 +35,17 @@ async def test_finds_exactly_the_planted_faults(use):
     assert flagged == set(FAULTS)
 
 
-async def test_small_charger_is_not_worth_replacing(use):
-    assert json.loads((await use("estimate_replacement_value", charger_id="PUN-3"))[1])[
-        "worth_replacing"
-    ]
-    small = json.loads((await use("estimate_replacement_value", charger_id="BLR-2"))[1])
-    assert not small["worth_replacing"]
+@pytest.mark.parametrize(
+    ("charger_id", "worth_it"),
+    [
+        ("PUN-3", True),
+        ("BLR-2", False),  # worn, but the charger is too small to repay the part
+        ("PUN-5", False),  # loses energy, but the power module is the cause
+    ],
+)
+async def test_replacement_is_worth_it_only_for_a_worn_connector(use, charger_id, worth_it):
+    _, text = await use("estimate_replacement_value", charger_id=charger_id)
+    assert json.loads(text)["worth_replacing"] is worth_it
 
 
 @pytest.mark.parametrize(

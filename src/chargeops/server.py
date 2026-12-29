@@ -118,17 +118,23 @@ def get_charger_details(charger_id: str) -> dict[str, Any]:
 def estimate_replacement_value(charger_id: str) -> dict[str, Any]:
     """Estimate whether a new connector pays for itself within 90 days.
 
-    Only meaningful when a worn connector is the cause. It does not fix a power module fault.
+    worth_replacing is true only if the last inspection found the connector worn and the energy
+    it would recover is worth more than the part. A new connector does not fix a power module.
     """
     week = _last_week(charger_id)
     lost_per_day = max(0.0, (week["expected"] - week["actual"]) / 7)
     recovered = lost_per_day * PAYBACK_DAYS * week["margin_inr_per_kwh"]
+    connector = _query(
+        "SELECT connector FROM inspections WHERE charger_id=? ORDER BY day DESC LIMIT 1",
+        (charger_id,),
+    )[0]["connector"]
     return {
         "charger_id": charger_id,
+        "connector": connector,
         "lost_kwh_per_day": round(lost_per_day, 1),
-        "recovered_inr_in_90_days": round(recovered),
+        "recovered_inr_in_90_days": round(recovered) if connector == "worn" else 0,
         "replacement_cost_inr": week["replacement_cost_inr"],
-        "worth_replacing": recovered > week["replacement_cost_inr"],
+        "worth_replacing": connector == "worn" and recovered > week["replacement_cost_inr"],
     }
 
 

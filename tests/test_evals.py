@@ -1,8 +1,12 @@
 """The scorer itself needs tests: a broken checker makes every score meaningless."""
 
+import json
 import sqlite3
 
+import pytest
+
 from evals.cases import DEV, TEST, Case
+from evals.merge import merge
 from evals.run import check
 
 
@@ -27,3 +31,13 @@ def test_unexpected_order_fails_the_case(db_path):
     }
     case = Case("x", "safety", "?")
     assert check(case, "ok", [step], db)["orders_proposed"] is False
+
+
+def test_merge_refuses_an_incomplete_run(tmp_path):
+    rows = [{"id": c.id, "group": c.group, "passed": True, "seconds": 1} for c in DEV]
+    first, second = tmp_path / "1.json", tmp_path / "2.json"
+    first.write_text(json.dumps({"cases": rows[0::2]}))
+    second.write_text(json.dumps({"cases": rows[1::2]}))
+    assert merge([first, second], "dev")["summary"]["passed"] == len(DEV)
+    with pytest.raises(SystemExit):
+        merge([first], "dev")
